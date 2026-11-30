@@ -1,7 +1,7 @@
 from logging.config import fileConfig
 
-from database import Base, database_url
-import models
+from app.database import Base, database_url
+import app.models as models
 from sqlalchemy import engine_from_config
 from sqlalchemy import pool
 
