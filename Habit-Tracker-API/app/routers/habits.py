@@ -5,7 +5,7 @@ from app.database import get_db
 from fastapi import APIRouter, Depends, HTTPException, status
 
 from app.models import User, Habits
-from sqlalchemy import select
+from sqlalchemy import select, delete
 
 
 from typing import Optional
@@ -63,6 +63,8 @@ def get_habit_by_id(habit_id: int,
     
     return result
 
+
+# Updating a habit Partially
 @router.patch(
     "/{habit_id}",
     response_model=HabitResponse,
@@ -78,7 +80,7 @@ def update_habit(
     if not result:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"Habit with {habit_id} does not exist"
+            detail=f"Habit with {habit_id} does not exist."
         )
     update_data = habit_data.model_dump(exclude_unset=True)
 
@@ -89,3 +91,50 @@ def update_habit(
     db.refresh(result)
 
     return result
+
+
+# Deleting Habit by ID.
+@router.delete(
+    "/{habit_id}",
+    status_code=status.HTTP_204_NO_CONTENT
+)
+def delete_habit(
+    habit_id: int,
+    db: Session=Depends(get_db)
+):
+    result = db.get(Habits, habit_id)
+
+    if result is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Habit with id = {habit_id} not found."
+        )
+    db.delete(result)
+    db.commit()
+
+
+# Deleting Habit by Name.
+@router.delete(
+    "",
+    status_code=status.HTTP_204_NO_CONTENT
+)
+def delete_habit_by_name(
+    name: str,
+    db: Session=Depends(get_db)
+):
+    result = db.scalars(select(Habits).where(Habits.name==name)).all()
+
+    if not result:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Habit with name {name} does not exist"
+        )
+
+    if len(result) > 1:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=f"Multiple habits with name '{name}'. Try Deleting using id instead." 
+        )
+
+    db.delete(result[0])
+    db.commit()
