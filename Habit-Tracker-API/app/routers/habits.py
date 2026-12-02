@@ -58,7 +58,7 @@ def get_habit_by_id(habit_id: int,
     if result is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"Habit with id = {habit_id} does not exist."
+            detail=f"Habit with id {habit_id} does not exist."
         )
     
     return result
@@ -80,7 +80,7 @@ def update_habit(
     if result is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"Habit with {habit_id} does not exist."
+            detail=f"Habit with id {habit_id} does not exist."
         )
     update_data = habit_data.model_dump(exclude_unset=True)
 
@@ -107,7 +107,7 @@ def delete_habit(
     if result is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"Habit with id = {habit_id} not found."
+            detail=f"Habit with id {habit_id} not found."
         )
     db.delete(result)
     db.commit()
@@ -156,7 +156,7 @@ def habit_completion(
         if result is None:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
-                detail=f"Habit with id - {habit_id} not found."
+                detail=f"Habit with id {habit_id} not found."
             )
         habit_logged = HabitCompletion(**habit_data.model_dump(), habit_id=habit_id)
 
@@ -172,3 +172,30 @@ def habit_completion(
             status_code=status.HTTP_409_CONFLICT,
             detail=f"This habit has already been marked as completed for this date."
         )
+@router.get(
+    "/{habit_id}/completions",
+    response_model=list[HabitCompletionResponse],
+    status_code=status.HTTP_200_OK
+)
+def get_habit_history(
+    habit_id: int,
+    db: Session=Depends(get_db)
+):
+    result = db.scalars(select(Habits).where(Habits.id==habit_id)).first()
+
+    if result is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Habit with id {habit_id} not found."
+        )
+
+    logs = db.scalars(select(HabitCompletion).where(HabitCompletion.habit_id==habit_id)).all()
+
+    if not logs:
+        raise HTTPException(
+            status_code=status.HTTP_200_OK,
+            detail=f"Not sufficient data to show with habit id {habit_id}",
+        )
+        return []
+
+    return logs

@@ -34,6 +34,7 @@ class HabitCompletion(Base):
     __tablename__ = "habits_completions"
 
     id: Mapped[int] = mapped_column(primary_key=True)
+    
     habit_id: Mapped[int] = mapped_column(
         ForeignKey("habits.id"),
         nullable=False
