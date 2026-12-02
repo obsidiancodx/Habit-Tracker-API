@@ -1,13 +1,13 @@
-from app.schemas import HabitResponse, HabitCreate, HabitUpdate
+from app.schemas import HabitResponse, HabitCreate, HabitUpdate, HabitCompletionCreate, HabitCompletionResponse
 from sqlalchemy.orm import Session
 
 from app.database import get_db
 from fastapi import APIRouter, Depends, HTTPException, status
 
-from app.models import User, Habits
+from app.models import User, Habits, HabitCompletion
 from sqlalchemy import select, delete
 
-
+from sqlalchemy.exc import IntegrityError
 from typing import Optional
 
 router = APIRouter()
@@ -55,7 +55,7 @@ def get_habit_by_id(habit_id: int,
 ):
     result = db.scalars(select(Habits).where(Habits.id==habit_id)).first()
 
-    if not result:
+    if result is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Habit with id = {habit_id} does not exist."
@@ -77,7 +77,7 @@ def update_habit(
 ):
     result = db.scalars(select(Habits).where(Habits.id==habit_id)).first()
 
-    if not result:
+    if result is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Habit with {habit_id} does not exist."
@@ -124,7 +124,7 @@ def delete_habit_by_name(
 ):
     result = db.scalars(select(Habits).where(Habits.name==name)).all()
 
-    if not result:
+    if result is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Habit with name {name} does not exist"
@@ -138,3 +138,37 @@ def delete_habit_by_name(
 
     db.delete(result[0])
     db.commit()
+
+
+@router.post(
+    "/{habit_id}/completions",
+    response_model=HabitCompletionResponse,
+    status_code=status.HTTP_201_CREATED
+)
+def habit_completion(
+    habit_id: int,
+    habit_data: HabitCompletionCreate,
+    db: Session=Depends(get_db)
+):
+    try:
+        result = db.scalars(select(Habits).where(Habits.id==habit_id)).first()
+
+        if result is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=f"Habit with id - {habit_id} not found."
+            )
+        habit_logged = HabitCompletion(**habit_data.model_dump(), habit_id=habit_id)
+
+        db.add(habit_logged)
+        db.commit()
+        db.refresh(habit_logged)
+
+        return habit_logged
+    
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=f"This habit has already been marked as completed for this date."
+        )

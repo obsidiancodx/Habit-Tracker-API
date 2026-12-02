@@ -1,8 +1,6 @@
-
-from sqlalchemy import String
 from sqlalchemy.orm import Mapped, mapped_column
-from datetime import datetime
-from sqlalchemy import DateTime, func
+from datetime import datetime, date
+from sqlalchemy import DateTime, func, Date, String, ForeignKey, UniqueConstraint
 
 from app.database import Base
 
@@ -19,6 +17,7 @@ class User(Base):
         default="No Habits Added"
     )
 
+
 class Habits(Base):
     __tablename__ = "habits"
 
@@ -29,3 +28,27 @@ class Habits(Base):
     frequency: Mapped[str] = mapped_column(String(100))
 
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class HabitCompletion(Base):
+    __tablename__ = "habits_completions"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    habit_id: Mapped[int] = mapped_column(
+        ForeignKey("habits.id"),
+        nullable=False
+    )
+    completed_on: Mapped[date] = mapped_column(
+        Date,
+        nullable=False
+    )
+    completed_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        nullable=False
+    )
+
+
+    __table_args__ = (
+        UniqueConstraint("habit_id", completed_on),
+    )

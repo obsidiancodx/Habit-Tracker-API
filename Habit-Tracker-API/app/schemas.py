@@ -1,7 +1,7 @@
 from pydantic import BaseModel, ConfigDict
 from pydantic import BaseModel
 from typing import Optional
-from datetime import datetime 
+from datetime import datetime, date
 
 class HabitCreate(BaseModel):
     name: str
@@ -22,3 +22,13 @@ class HabitUpdate(BaseModel):
     name: Optional[str] = None
     description: Optional[str] = None
     frequency: Optional[str] = None
+
+
+class HabitCompletionCreate(BaseModel):
+    completed_on: date | None = None
+
+class HabitCompletionResponse(BaseModel):
+    id: int
+    habit_id: int
+    completed_on: date
+    completed_at: datetime
