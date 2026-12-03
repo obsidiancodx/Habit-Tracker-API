@@ -10,8 +10,20 @@ from sqlalchemy import select, delete
 from sqlalchemy.exc import IntegrityError
 from typing import Optional
 
+
+from app.services.streaks import calculate_current_streak, calculate_longest_streak
+
 router = APIRouter()
 
+
+def checking_valid_habit(habit, habit_id):
+    if habit is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Habit with id {habit_id} not found"
+        )
+
+    
 # Adding a new Habit
 @router.post(
     "/",
@@ -40,8 +52,8 @@ def create_habit(
 def get_habits(
     db: Session = Depends(get_db)
 ):
-    result = db.scalars(select(Habits)).all()
-    return result
+    habit = db.scalars(select(Habits)).all()
+    return habit
 
 # Getting habit by id
 @router.get(
@@ -53,15 +65,11 @@ def get_habit_by_id(habit_id: int,
                     db: Session = Depends(get_db)
 
 ):
-    result = db.scalars(select(Habits).where(Habits.id==habit_id)).first()
+    habit = db.scalars(select(Habits).where(Habits.id==habit_id)).first()
 
-    if result is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"Habit with id {habit_id} does not exist."
-        )
-    
-    return result
+    checking_valid_habit(habit, habit_id)
+
+    return habit
 
 
 # Updating a habit Partially
@@ -75,22 +83,19 @@ def update_habit(
     habit_data: HabitUpdate,
     db: Session = Depends(get_db)
 ):
-    result = db.scalars(select(Habits).where(Habits.id==habit_id)).first()
+    habit = db.scalars(select(Habits).where(Habits.id==habit_id)).first()
 
-    if result is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"Habit with id {habit_id} does not exist."
-        )
+    checking_valid_habit(habit, habit_id)
+
     update_data = habit_data.model_dump(exclude_unset=True)
 
     for key, value in update_data.items():
-        setattr(result, key, value)
+        setattr(habit, key, value)
 
     db.commit()
-    db.refresh(result)
+    db.refresh(habit)
 
-    return result
+    return habit
 
 
 # Deleting Habit by ID.
@@ -102,14 +107,11 @@ def delete_habit(
     habit_id: int,
     db: Session=Depends(get_db)
 ):
-    result = db.get(Habits, habit_id)
+    habit = db.get(Habits, habit_id)
+   
+    checking_valid_habit(habit, habit_id)
 
-    if result is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"Habit with id {habit_id} not found."
-        )
-    db.delete(result)
+    db.delete(habit)
     db.commit()
 
 
@@ -122,21 +124,21 @@ def delete_habit_by_name(
     name: str,
     db: Session=Depends(get_db)
 ):
-    result = db.scalars(select(Habits).where(Habits.name==name)).all()
+    habit = db.scalars(select(Habits).where(Habits.name==name)).all()
 
-    if result is None:
+    if habit is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Habit with name {name} does not exist"
         )
 
-    if len(result) > 1:
+    if len(habit) > 1:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail=f"Multiple habits with name '{name}'. Try Deleting using id instead." 
         )
 
-    db.delete(result[0])
+    db.delete(habit[0])
     db.commit()
 
 
@@ -151,13 +153,10 @@ def habit_completion(
     db: Session=Depends(get_db)
 ):
     try:
-        result = db.scalars(select(Habits).where(Habits.id==habit_id)).first()
+        habit = db.scalars(select(Habits).where(Habits.id==habit_id)).first()
 
-        if result is None:
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail=f"Habit with id {habit_id} not found."
-            )
+        checking_valid_habit(habit, habit_id)
+
         habit_logged = HabitCompletion(**habit_data.model_dump(), habit_id=habit_id)
 
         db.add(habit_logged)
@@ -172,6 +171,9 @@ def habit_completion(
             status_code=status.HTTP_409_CONFLICT,
             detail=f"This habit has already been marked as completed for this date."
         )
+
+
+# getting an habit completion history by id
 @router.get(
     "/{habit_id}/completions",
     response_model=list[HabitCompletionResponse],
@@ -181,13 +183,9 @@ def get_habit_history(
     habit_id: int,
     db: Session=Depends(get_db)
 ):
-    result = db.scalars(select(Habits).where(Habits.id==habit_id)).first()
+    habit = db.scalars(select(Habits).where(Habits.id==habit_id)).first()
 
-    if result is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"Habit with id {habit_id} not found."
-        )
+    checking_valid_habit(habit, habit_id)
 
     logs = db.scalars(select(HabitCompletion).where(HabitCompletion.habit_id==habit_id)).all()
 
@@ -199,3 +197,41 @@ def get_habit_history(
         return []
 
     return logs
+
+
+# calculation and returning streak of a Habit by id
+@router.get(
+    "/{habit_id}/streaks",
+    status_code=status.HTTP_200_OK
+)
+def get_current_streak(
+    habit_id: int,
+    db: Session=Depends(get_db)
+):
+    habit = db.scalars(select(Habits).where(Habits.id==habit_id)).first()
+
+    checking_valid_habit(habit, habit_id)
+
+    completed_dates = db.scalars(select(HabitCompletion.completed_on).where(HabitCompletion.habit_id==habit_id)).all()
+
+    result = calculate_current_streak(completed_dates)
+    return f"Current Streak: {result} days."
+
+
+# getting longest streak of a Habit by id
+@router.get(
+    "/{habit_id}/longest-streak",
+    status_code=status.HTTP_200_OK
+)
+def get_longest_streak(
+    habit_id: int,
+    db: Session=Depends(get_db)
+):
+    habit = db.scalars(select(Habits).where(Habits.id==habit_id)).first()
+
+    checking_valid_habit(habit, habit_id)
+
+    completed_dates = db.scalars(select(HabitCompletion.completed_on).where(HabitCompletion.habit_id==habit_id)).all()
+
+    result = calculate_longest_streak(completed_dates)
+    return f"Longest streak for {habit.name} is {result} days"
