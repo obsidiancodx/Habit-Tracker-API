@@ -4,9 +4,10 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.database import engine, get_db
-from app.models import User, Habits
-from app.schemas import HabitCreate, HabitResponse
-from app.routers import habits, auth, users
+from app.schemas import Users, Habits
+from app.models import HabitCreate, HabitResponse
+from app.routers import habits, users
+from app.services import auth
 
 app = FastAPI(title="Habit Tracker API")
 
@@ -14,6 +15,12 @@ app.include_router(
     habits.router,
     prefix="/habits",
     tags=["Habits"]
+)
+
+app.include_router(
+    users.router,
+    prefix="/users",
+    tags=["Users"]
 )
 
 

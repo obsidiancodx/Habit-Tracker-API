@@ -1,10 +1,10 @@
-from app.schemas import HabitResponse, HabitCreate, HabitUpdate, HabitCompletionCreate, HabitCompletionResponse
+from app.models import HabitResponse, HabitCreate, HabitUpdate, HabitCompletionCreate, HabitCompletionResponse
 from sqlalchemy.orm import Session
 
 from app.database import get_db
 from fastapi import APIRouter, Depends, HTTPException, status
 
-from app.models import User, Habits, HabitCompletion
+from app.schemas import Habits, HabitCompletion
 from sqlalchemy import select, delete
 
 from sqlalchemy.exc import IntegrityError
