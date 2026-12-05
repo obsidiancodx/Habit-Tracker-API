@@ -27,6 +27,7 @@ class Habits(Base):
     frequency: Mapped[str] = mapped_column(String(100))
 
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"),nullable=False)
 
 
 class HabitCompletion(Base):

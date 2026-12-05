@@ -1,10 +1,10 @@
 from fastapi import APIRouter, Depends, status, HTTPException
-from app.models import UserRegistrationResponse, UserRegister
+from app.models import UserRegistrationResponse, UserRegister, LoginRequest
 from app.database import get_db
 from sqlalchemy.orm import Session
 from sqlalchemy import select, delete
 from app.schemas import Users
-from app.services.auth import hash_password
+from app.services.auth import hash_password, match_password
 
 router = APIRouter()
 
@@ -38,3 +38,32 @@ def register_user(
     db.refresh(new_user)
 
     return new_user
+
+
+# login user
+@router.post(
+    "/login",
+    status_code=status.HTTP_200_OK
+)
+def login_user(
+    user_data: LoginRequest,
+    db: Session=Depends(get_db)
+):
+    user = db.scalars(select(Users).where(Users.email==user_data.email)).first()
+    
+
+    if user is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="User does not exist."
+        )
+
+
+    if(match_password(user_data.password, user.password_hash)):
+        status_code=status.HTTP_200_OK,
+        return f"Welcome {user.name}."
+    else:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid Password"
+        )

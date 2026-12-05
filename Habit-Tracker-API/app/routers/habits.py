@@ -142,6 +142,7 @@ def delete_habit_by_name(
     db.commit()
 
 
+# habit completion
 @router.post(
     "/{habit_id}/completions",
     response_model=HabitCompletionResponse,

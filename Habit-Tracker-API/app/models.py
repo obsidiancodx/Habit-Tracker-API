@@ -45,3 +45,8 @@ class UserRegistrationResponse(BaseModel):
     name: str
     email: str
     model_config = ConfigDict(from_attributes=True)
+
+
+class LoginRequest(BaseModel):
+    email: EmailStr
+    password: str
