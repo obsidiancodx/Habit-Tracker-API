@@ -1,52 +1,55 @@
-from pydantic import BaseModel, ConfigDict, Field, EmailStr
-from pydantic import BaseModel
-from typing import Optional
+from sqlalchemy.orm import Mapped, mapped_column
 from datetime import datetime, date
+from sqlalchemy import DateTime, func, Date, String, ForeignKey, UniqueConstraint
 
-class HabitCreate(BaseModel):
-    name: str
-    description: Optional[str] = None
-    frequency: str
+from app.database import Base
 
 
-class HabitResponse(BaseModel):
-    id: int
-    name: str
-    description: Optional[str] = None
-    frequency: str
-    created_at: datetime
-    model_config = ConfigDict(from_attributes=True)
+class Users(Base):
+    __tablename__ = "users"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+
+    name: Mapped[str] = mapped_column(String(100), nullable=False)
+
+    email: Mapped[str] = mapped_column(String(255), nullable=False)
+
+    password_hash: Mapped[str] =  mapped_column(String(255), nullable=False)
 
 
-class HabitUpdate(BaseModel):
-    name: Optional[str] = None
-    description: Optional[str] = None
-    frequency: Optional[str] = None
+class Habits(Base):
+    __tablename__ = "habits"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(100))
+
+    description: Mapped[str] = mapped_column(String(200), default=None)
+    frequency: Mapped[str] = mapped_column(String(100))
+
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"),nullable=False)
 
 
-class HabitCompletionCreate(BaseModel):
-    completed_on: date | None = None
+class HabitCompletion(Base):
+    __tablename__ = "habits_completions"
 
-class HabitCompletionResponse(BaseModel):
-    id: int
-    habit_id: int
-    completed_on: date
-    completed_at: datetime
-
-
-class UserRegister(BaseModel):
-    name: str = Field(min_length=1)
-    email: EmailStr
-    password: str = Field(min_length=8)
-
-
-class UserRegistrationResponse(BaseModel):
-    id: int
-    name: str
-    email: str
-    model_config = ConfigDict(from_attributes=True)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    
+    habit_id: Mapped[int] = mapped_column(
+        ForeignKey("habits.id"),
+        nullable=False
+    )
+    completed_on: Mapped[date] = mapped_column(
+        Date,
+        nullable=False
+    )
+    completed_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        nullable=False
+    )
 
 
-class LoginRequest(BaseModel):
-    email: EmailStr
-    password: str
+    __table_args__ = (
+        UniqueConstraint("habit_id", completed_on),
+    )

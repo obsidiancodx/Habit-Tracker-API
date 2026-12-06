@@ -4,8 +4,8 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.database import engine, get_db
-from app.schemas import Users, Habits
-from app.models import HabitCreate, HabitResponse
+from app.models import Users, Habits
+from app.schemas import HabitCreate, HabitResponse
 from app.routers import habits, users
 from app.services import auth
 

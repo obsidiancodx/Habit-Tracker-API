@@ -1,10 +1,10 @@
 from fastapi import APIRouter, Depends, status, HTTPException
-from app.models import UserRegistrationResponse, UserRegister, LoginRequest
+from app.schemas import UserRegistrationResponse, UserRegister, LoginRequest
 from app.database import get_db
 from sqlalchemy.orm import Session
 from sqlalchemy import select, delete
-from app.schemas import Users
-from app.services.auth import hash_password, match_password
+from app.models import Users
+from app.services.auth import hash_password, match_password, create_access_token
 
 router = APIRouter()
 
@@ -61,7 +61,8 @@ def login_user(
 
     if(match_password(user_data.password, user.password_hash)):
         status_code=status.HTTP_200_OK,
-        return f"Welcome {user.name}."
+        access_token = create_access_token(data={"sub": user.email})
+        return {"access_token": access_token, "token_type": "bearer"}
     else:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,

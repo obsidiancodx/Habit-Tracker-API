@@ -1,10 +1,10 @@
-from app.models import HabitResponse, HabitCreate, HabitUpdate, HabitCompletionCreate, HabitCompletionResponse
+from app.schemas import HabitResponse, HabitCreate, HabitUpdate, HabitCompletionCreate, HabitCompletionResponse
 from sqlalchemy.orm import Session
 
 from app.database import get_db
 from fastapi import APIRouter, Depends, HTTPException, status
 
-from app.schemas import Habits, HabitCompletion
+from app.models import Habits, HabitCompletion, Users
 from sqlalchemy import select, delete
 
 from sqlalchemy.exc import IntegrityError
@@ -12,16 +12,9 @@ from typing import Optional
 
 
 from app.services.streaks import calculate_current_streak, calculate_longest_streak
+from app.services.auth import get_current_user, checking_valid_habit
 
 router = APIRouter()
-
-
-def checking_valid_habit(habit, habit_id):
-    if habit is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"Habit with id {habit_id} not found"
-        )
 
     
 # Adding a new Habit
@@ -32,9 +25,10 @@ def checking_valid_habit(habit, habit_id):
 )
 def create_habit(
     habit_data: HabitCreate,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: Users = Depends(get_current_user)
 ):
-    new_habit = Habits(**habit_data.model_dump())
+    new_habit = Habits(user_id=current_user.id, **habit_data.model_dump())
 
     db.add(new_habit)
     db.commit()
@@ -50,22 +44,25 @@ def create_habit(
         status_code=status.HTTP_200_OK
 )
 def get_habits(
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: Users = Depends(get_current_user)
 ):
-    habit = db.scalars(select(Habits)).all()
+    habit = db.scalars(select(Habits).where(Habits.user_id==current_user.id)).all()
     return habit
 
-# Getting habit by id
+# Getting habit
 @router.get(
     "/{habit_id}",
     response_model=HabitResponse,
-    status_code=status.HTTP_200_OK
+    status_code=status.HTTP_200_OK,
 )
-def get_habit_by_id(habit_id: int,
-                    db: Session = Depends(get_db)
+def get_habit_by_id(
+    habit_id: int,
+    db: Session = Depends(get_db),
+    current_user: Users = Depends(get_current_user)
 
 ):
-    habit = db.scalars(select(Habits).where(Habits.id==habit_id)).first()
+    habit = db.scalars(select(Habits).where(Habits.id==habit_id, Habits.user_id==current_user.id)).first()
 
     checking_valid_habit(habit, habit_id)
 
@@ -79,13 +76,15 @@ def get_habit_by_id(habit_id: int,
     status_code= status.HTTP_200_OK
 )
 def update_habit(
-    habit_id: int,
+    habit_name: str,
     habit_data: HabitUpdate,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: Users = Depends(get_current_user)
+    
 ):
-    habit = db.scalars(select(Habits).where(Habits.id==habit_id)).first()
+    habit = db.scalars(select(Habits).where(Habits.name==habit_name, Habits.user_id==current_user.id)).first()
 
-    checking_valid_habit(habit, habit_id)
+    checking_valid_habit(habit, habit_name)
 
     update_data = habit_data.model_dump(exclude_unset=True)
 
@@ -97,7 +96,7 @@ def update_habit(
 
     return habit
 
-
+'''
 # Deleting Habit by ID.
 @router.delete(
     "/{habit_id}",
@@ -113,6 +112,7 @@ def delete_habit(
 
     db.delete(habit)
     db.commit()
+'''
 
 
 # Deleting Habit by Name.
@@ -122,9 +122,10 @@ def delete_habit(
 )
 def delete_habit_by_name(
     name: str,
-    db: Session=Depends(get_db)
+    db: Session=Depends(get_db),
+    current_user: Users = Depends(get_current_user)
 ):
-    habit = db.scalars(select(Habits).where(Habits.name==name)).all()
+    habit = db.scalar(select(Habits).where(Habits.name==name, Habits.user_id==current_user.id))
 
     if habit is None:
         raise HTTPException(
@@ -151,10 +152,11 @@ def delete_habit_by_name(
 def habit_completion(
     habit_id: int,
     habit_data: HabitCompletionCreate,
-    db: Session=Depends(get_db)
+    db: Session=Depends(get_db),
+    current_user: Users = Depends(get_current_user)
 ):
     try:
-        habit = db.scalars(select(Habits).where(Habits.id==habit_id)).first()
+        habit = db.scalars(select(Habits).where(Habits.id==habit_id, Habits.user_id==current_user.id)).first()
 
         checking_valid_habit(habit, habit_id)
 
@@ -182,9 +184,10 @@ def habit_completion(
 )
 def get_habit_history(
     habit_id: int,
-    db: Session=Depends(get_db)
+    db: Session=Depends(get_db),
+    current_user: Users = Depends(get_current_user)
 ):
-    habit = db.scalars(select(Habits).where(Habits.id==habit_id)).first()
+    habit = db.scalars(select(Habits).where(Habits.id==habit_id, Habits.user_id==current_user.id)).first()
 
     checking_valid_habit(habit, habit_id)
 
@@ -207,9 +210,10 @@ def get_habit_history(
 )
 def get_current_streak(
     habit_id: int,
-    db: Session=Depends(get_db)
+    db: Session=Depends(get_db),
+    current_user: Users=Depends(get_current_user)
 ):
-    habit = db.scalars(select(Habits).where(Habits.id==habit_id)).first()
+    habit = db.scalars(select(Habits).where(Habits.id==habit_id, Habits.user_id==current_user.id)).first()
 
     checking_valid_habit(habit, habit_id)
 
@@ -226,9 +230,10 @@ def get_current_streak(
 )
 def get_longest_streak(
     habit_id: int,
-    db: Session=Depends(get_db)
+    db: Session=Depends(get_db),
+    current_user: Users=Depends(get_current_user)
 ):
-    habit = db.scalars(select(Habits).where(Habits.id==habit_id)).first()
+    habit = db.scalars(select(Habits).where(Habits.id==habit_id, Habits.user_id==current_user.id)).first()
 
     checking_valid_habit(habit, habit_id)
 
