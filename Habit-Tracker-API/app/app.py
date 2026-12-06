@@ -24,7 +24,7 @@ app.include_router(
 )
 
 
-# very first endpoint checking status of app
+# very first endpoint, checking status of app
 @app.get("/health")
 def health_check():
     return {"status": "ok"}
