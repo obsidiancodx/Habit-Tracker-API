@@ -71,7 +71,7 @@ def get_habit_by_id(
 
 # Updating a habit Partially
 @router.patch(
-    "/{habit_id}",
+    "/update/{habit_name}",
     response_model=HabitResponse,
     status_code= status.HTTP_200_OK
 )
@@ -117,29 +117,23 @@ def delete_habit(
 
 # Deleting Habit by Name.
 @router.delete(
-    "",
+    "/delete/{habit_name}",
     status_code=status.HTTP_204_NO_CONTENT
 )
 def delete_habit_by_name(
-    name: str,
+    habit_name: str,
     db: Session=Depends(get_db),
     current_user: Users = Depends(get_current_user)
 ):
-    habit = db.scalar(select(Habits).where(Habits.name==name, Habits.user_id==current_user.id))
+    habit = db.scalar(select(Habits).where(Habits.name==habit_name, Habits.user_id==current_user.id))
 
     if habit is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"Habit with name {name} does not exist"
+            detail=f"Habit with name {habit_name} does not exist"
         )
 
-    if len(habit) > 1:
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail=f"Multiple habits with name '{name}'. Try Deleting using id instead." 
-        )
-
-    db.delete(habit[0])
+    db.delete(habit)
     db.commit()
 
 
