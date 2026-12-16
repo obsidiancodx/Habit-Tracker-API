@@ -1,10 +1,10 @@
-from pydantic import BaseModel, ConfigDict, Field, EmailStr
+from pydantic import BaseModel, ConfigDict, Field, EmailStr, field_validator
 from pydantic import BaseModel
 from typing import Optional
 from datetime import datetime, date
 
 class HabitCreate(BaseModel):
-    name: str
+    name: str = Field(min_length=2, examples=["Reading"])
     description: Optional[str] = None
     frequency: str
 
@@ -35,9 +35,18 @@ class HabitCompletionResponse(BaseModel):
 
 
 class UserRegister(BaseModel):
-    name: str = Field(min_length=1)
+    name: str = Field(min_length=2, examples=["user"])
     email: EmailStr
-    password: str = Field(min_length=8)
+    password: str = Field(min_length=8, examples=["enter"])
+
+    @field_validator("name")
+    @classmethod
+    def validate_name(cls, value):
+        value = value.strip()
+
+        if not value:
+            raise ValueError("Name cannot be empty")
+        return value
 
 
 class UserRegistrationResponse(BaseModel):

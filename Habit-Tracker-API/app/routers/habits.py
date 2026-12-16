@@ -28,13 +28,21 @@ def create_habit(
     db: Session = Depends(get_db),
     current_user: Users = Depends(get_current_user)
 ):
-    new_habit = Habits(user_id=current_user.id, **habit_data.model_dump())
+    habit_exist = db.scalar(select(Habits).where(Habits.user_id==current_user.id))
+    
+    if habit_exist is None:
+        new_habit = Habits(user_id=current_user.id, **habit_data.model_dump())
 
-    db.add(new_habit)
-    db.commit()
-    db.refresh(new_habit)
+        db.add(new_habit)
+        db.commit()
+        db.refresh(new_habit)
 
-    return new_habit
+        return new_habit
+    else:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Habit already exist"
+        )
 
 
 # Getting all the habits
