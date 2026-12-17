@@ -27,11 +27,11 @@ def match_password(password: str, hashed_password: str)-> bool:
 
 
 # checking valid habit
-def checking_valid_habit(habit, habit_id):
+def checking_valid_habit(habit, habit_name):
     if habit is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"Habit with id {habit_id} not found"
+            detail=f"Habit with name {habit_name} not found"
         )
     
 

@@ -28,21 +28,21 @@ def create_habit(
     db: Session = Depends(get_db),
     current_user: Users = Depends(get_current_user)
 ):
-    habit_exist = db.scalar(select(Habits).where(Habits.user_id==current_user.id))
+    habit_exist = db.scalars(select(Habits).where(Habits.user_id==current_user.id, Habits.name==habit_data.name)).first()
     
-    if habit_exist is None:
-        new_habit = Habits(user_id=current_user.id, **habit_data.model_dump())
-
-        db.add(new_habit)
-        db.commit()
-        db.refresh(new_habit)
-
-        return new_habit
-    else:
+    if habit_exist:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail="Habit already exist"
-        )
+            )
+    
+    new_habit = Habits(user_id=current_user.id, **habit_data.model_dump())
+
+    db.add(new_habit)
+    db.commit()
+    db.refresh(new_habit)
+
+    return new_habit
 
 
 # Getting all the habits
@@ -60,19 +60,19 @@ def get_habits(
 
 # Getting habit
 @router.get(
-    "/{habit_id}",
+    "/{habit_name}",
     response_model=HabitResponse,
     status_code=status.HTTP_200_OK,
 )
-def get_habit_by_id(
-    habit_id: int,
+def get_habit_by_name(
+    habit_name: str,
     db: Session = Depends(get_db),
     current_user: Users = Depends(get_current_user)
 
 ):
-    habit = db.scalars(select(Habits).where(Habits.id==habit_id, Habits.user_id==current_user.id)).first()
+    habit = db.scalars(select(Habits).where(Habits.name==habit_name, Habits.user_id==current_user.id)).first()
 
-    checking_valid_habit(habit, habit_id)
+    checking_valid_habit(habit, habit_name)
 
     return habit
 

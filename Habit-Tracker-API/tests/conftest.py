@@ -66,12 +66,45 @@ def client(db_session):
 
 
 @pytest.fixture
+def authenticated_client(db_session):
+    def override_get_db():
+        yield db_session
+
+    app.dependency_overrides[get_db] = override_get_db
+
+    with TestClient(app) as auth_client:
+        auth_client.post(
+            "/users/register",
+            json={
+                "name": "Peter",
+                "email": "peter@kmail.com",
+                "password": "password",
+            },
+        )
+
+        response = auth_client.post(
+            "/users/login",
+            json={
+                "email": "peter@kmail.com",
+                "password": "password",
+            },
+        )
+
+        token = response.json()["access_token"]
+        auth_client.headers.update({"Authorization": f"Bearer {token}"})
+
+        yield auth_client
+
+    app.dependency_overrides.pop(get_db, None)
+
+'''
+@pytest.fixture
 def authenticated_client(client):
     client.post(
         "/users/register",
         json={
-            "name": "Rahul",
-            "email": "rahul@gmail.com",
+            "name": "Peter",
+            "email": "peter@kmail.com",
             "password": "password"
         }
     )
@@ -79,7 +112,7 @@ def authenticated_client(client):
     response = client.post(
         "/users/login",
         json={
-            "email": "rahul@gmail.com",
+            "email": "peter@kmail.com",
             "password": "password"
         }
     )
@@ -91,3 +124,5 @@ def authenticated_client(client):
     })
 
     return client
+
+    '''

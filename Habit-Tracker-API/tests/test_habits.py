@@ -49,10 +49,10 @@ def test_get_habit_by_id(authenticated_client):
             "frequency": "daily"
         }
     )
-    habit_id = response.json()["id"]
+    habit_name = response.json()["name"]
 
     response = authenticated_client.get(
-        f"/habits/{habit_id}"
+        f"/habits/{habit_name}"
         )
 
     assert response.status_code == 200
