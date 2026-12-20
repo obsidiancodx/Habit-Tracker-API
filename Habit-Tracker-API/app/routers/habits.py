@@ -5,10 +5,9 @@ from app.database import get_db
 from fastapi import APIRouter, Depends, HTTPException, status
 
 from app.models import Habits, HabitCompletion, Users
-from sqlalchemy import select, delete
+from sqlalchemy import select
 
 from sqlalchemy.exc import IntegrityError
-from typing import Optional
 
 
 from app.services.streaks import calculate_current_streak, calculate_longest_streak

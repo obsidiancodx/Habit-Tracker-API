@@ -1,20 +1,18 @@
-import os
-from dotenv import load_dotenv
+from app.config import settings
 from sqlalchemy import create_engine, URL
 from sqlalchemy.orm import DeclarativeBase, sessionmaker
 
-load_dotenv()
 
 database_url = URL.create(
     drivername="postgresql+psycopg",
-    username=os.getenv("DB_USER"),
-    password=os.getenv("DB_PASSWORD"),
-    host=os.getenv("DB_HOST"),
-    port=int(os.getenv("DB_PORT")),
-    database=os.getenv("DB_NAME")
+    username=settings.DB_USER,
+    password=settings.DB_PASSWORD,
+    host=settings.DB_HOST,
+    port=settings.DB_PORT,
+    database=settings.DB_NAME
 )
 
-engine = create_engine(database_url)
+engine = create_engine(database_url, pool_pre_ping=True)
 
 SessionLocal = sessionmaker(
     bind=engine,
