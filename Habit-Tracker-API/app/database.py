@@ -9,6 +9,7 @@ database_url = URL.create(
     password=settings.DB_PASSWORD,
     host=settings.DB_HOST,
     port=settings.DB_PORT,
+    query={"sslmode": "require"},
     database=settings.DB_NAME
 )
 
